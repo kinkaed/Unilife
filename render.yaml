@@ -3,7 +3,7 @@ services:
     name: unilife
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: npm ci --include=dev && VITE_HOSTED=false npm run build
     startCommand: npm run migrate && npm start
     healthCheckPath: /healthz
     autoDeployTrigger: commit
@@ -13,7 +13,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: VITE_HOSTED
-        value: "true"
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
