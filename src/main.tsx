@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutDashboard,CalendarDays,ListChecks,BookOpen,Timer,Gamepad2,Repeat2,ChartNoAxesColumn,Settings,GraduationCap,WandSparkles} from 'lucide-react'
+import {LayoutDashboard,CalendarDays,ListChecks,BookOpen,Timer,Gamepad2,Repeat2,ChartNoAxesColumn,Settings,GraduationCap} from 'lucide-react'
 import type {FormEvent} from 'react'
 import {api,cloud,exportBrowserData,hosted,useStored,writeRow} from './storage'
 import type {Event,Task,Log,Topic} from './model'
@@ -9,7 +9,7 @@ import {notify} from './notify'
 import {SchedulePlanner} from './SchedulePlanner'
 import './style.css'
 
-const navigation = [['Today',LayoutDashboard],['Calendar',CalendarDays],['Plan schedule',WandSparkles],['Tasks',ListChecks],['Study',BookOpen],['Focus',Timer],['Gaming',Gamepad2],['Routines',Repeat2],['Insights',ChartNoAxesColumn],['Settings',Settings]] as const
+const navigation = [['Today',LayoutDashboard],['Calendar',CalendarDays],['Tasks',ListChecks],['Study',BookOpen],['Focus',Timer],['Gaming',Gamepad2],['Routines',Repeat2],['Insights',ChartNoAxesColumn],['Settings',Settings]] as const
 const statuses=['Not started','In progress','Completed','Skipped','Rescheduled']
 const priorities=['Critical','High','Medium','Low']
 const preferences={id:'settings',wake:'06:00',sleep:'23:00',theme:'system',reminders:false,transition:15,endWarning:5,review:''}
@@ -191,9 +191,7 @@ function App({user,logout}:{user:string;logout:()=>void}){
  {notice&&<div className="alert" role="status">{notice} <button onClick={()=>setNotice('')}>Dismiss</button></div>}
  {loading?<p>Loading your planner…</p>:<>
  {page==='Today'&&<><section className="hero"><small>{current?'HAPPENING NOW':'CURRENT ACTIVITY'}</small><h2>{current?.title||'Open time'}</h2><p>{next?'Next · '+next.title+' at '+next.start+' · in '+(minutes(next.start)-minutes(clock))+' min':'No confirmed activities left today.'}</p>{next?.notes&&<p>{next.notes}</p>}<div className="actions"><button className="primary" onClick={()=>start('Focus','Quick focus',1500)}>Start focus</button><button onClick={()=>setTaskDraft({})}>Add task</button><button onClick={()=>addEvent()}>Add event</button><button onClick={()=>go('Calendar')}>Calendar</button><button onClick={()=>go('Gaming')}>Gaming</button><button onClick={()=>{setFilter('Assignments');go('Tasks')}}>Assignments</button></div></section>
- <div className="grid-two"><section><h2>Today’s priorities</h2>{taskList(open.filter(t=>!t.due||t.due<=today).slice(0,3))}</section><section><h2>Today’s schedule</h2>{eventsList(today)}<p className="muted">{Math.floor(freeMinutes/60)}h {freeMinutes%60}m unbooked between wake-up and bedtime</p></section></div>
- <section><h2>Upcoming deadlines</h2>{taskList(open.filter(t=>t.due).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3))}</section></>}
- {page==='Plan schedule'&&<SchedulePlanner events={events} today={today} clock={clock}
+ <SchedulePlanner events={events} today={today} clock={clock}
    wake={prefs.wake} sleep={prefs.sleep} buffer={prefs.transition}
    add={async blocks=>{
      for(const block of blocks)await writeRow('events',user,block)
@@ -201,7 +199,9 @@ function App({user,logout}:{user:string;logout:()=>void}){
      setDay(blocks[0].day)
      setNotice(blocks.length+' time block(s) added to Calendar.')
      go('Calendar')
-   }}/>}
+   }}/>
+ <div className="grid-two"><section><h2>Today’s priorities</h2>{taskList(open.filter(t=>!t.due||t.due<=today).slice(0,3))}</section><section><h2>Today’s schedule</h2>{eventsList(today)}<p className="muted">{Math.floor(freeMinutes/60)}h {freeMinutes%60}m unbooked between wake-up and bedtime</p></section></div>
+ <section><h2>Upcoming deadlines</h2>{taskList(open.filter(t=>t.due).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3))}</section></>}
  {page==='Calendar'&&<><div className="toolbar actions"><button className="primary" onClick={()=>addEvent()}>Add event</button><label>Date<input type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label><label>View<select value={view} onChange={e=>setView(e.target.value)}>{['Day','Week','Month','Agenda'].map(v=><option key={v}>{v}</option>)}</select></label><button onClick={()=>setDay(today)}>Today</button></div><div className={'calendar '+(view==='Month'?'month':'')}>{Array.from({length:days},(_,index)=>{
    const date=shift(startOfView,index)
    return <section key={date} onDragOver={e=>e.preventDefault()} onDrop={e=>{

@@ -91,7 +91,7 @@ try{
   await until(()=>has('Your day at a glance'))
   await click('Calendar')
   await until(()=>has('Edited smoke test event'))
-  await click('Plan schedule')
+  await click('Today')
   await evaluate(()=>{
     const input=document.querySelector('textarea')
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'Planner smoke block')
@@ -99,13 +99,12 @@ try{
   })
   await click('Set priorities')
   await until(()=>has('What matters most?'))
-  assert.equal(await evaluate(()=>document.querySelector('fieldset select').checkValidity()),false)
+  assert.equal(await has('Review your plan'),false)
   await evaluate(()=>{
-    const select=document.querySelector('fieldset select')
-    select.value='1'
+    const select=document.querySelector('select[aria-label="Top priority"]')
+    select.value='0'
     select.dispatchEvent(new Event('change',{bubbles:true}))
   })
-  await click('Suggest time blocks')
   await until(()=>has('Review your plan'))
   await click('Add plan to Calendar')
   await until(()=>evaluate(()=>[...document.querySelectorAll('button.event')].some(button=>button.textContent.includes('Planner smoke block'))))

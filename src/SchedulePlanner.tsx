@@ -9,10 +9,16 @@ type Props = {
   events:Event[]; today:string; clock:string; wake:string; sleep:string; buffer:number
   add:(events:Event[])=>Promise<void>
 }
-const initial = (title:string):ScheduleItem => ({title,duration:30,priority:0,due:'',category:'Study'})
+function initial(line:string):ScheduleItem {
+  const match=/^(.+?)\s*[-–(]\s*(\d{1,3})\s*min(?:utes?)?\)?$/i.exec(line)
+  const duration=Number(match?.[2])
+  const hasDuration=duration>=5&&duration<=720
+  return {title:hasDuration?match![1].trim():line,duration:hasDuration?duration:30,priority:2,due:'',category:'Study'}
+}
 export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props){
   const [input,setInput]=useState('')
   const [items,setItems]=useState<ScheduleItem[]>([])
+  const [top,setTop]=useState('')
   const [preview,setPreview]=useState<Event[]|null>(null)
   const [unscheduled,setUnscheduled]=useState<ScheduleItem[]>([])
   const [busy,setBusy]=useState(false)
@@ -25,14 +31,15 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
     event.preventDefault()
     const titles=input.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
     if(!titles.length||titles.length>40){setMessage('Enter 1 to 40 items, one per line.');return}
-    setItems(titles.map(initial));setPreview(null);setMessage('')
+    setItems(titles.map(initial));setTop('');setPreview(null);setMessage('')
   }
   function propose(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const data=new FormData(event.currentTarget)
-    const result=planSchedule(items,events,{
-      firstDay:String(data.get('firstDay')),days:Number(data.get('days')),today,clock,wake,sleep,buffer,
-    })
+    generate(items,String(data.get('firstDay')),Number(data.get('days')))
+  }
+  function generate(entries:ScheduleItem[],firstDay=today,days=7){
+    const result=planSchedule(entries,events,{firstDay,days,today,clock,wake,sleep,buffer})
     setPreview(result.blocks.map(block=>({
       id:uid(),title:block.title,day:block.day,start:block.start,end:block.end,
       category:block.category,status:'Confirmed',notes:'',repeat:false,fixed:false,
@@ -50,13 +57,26 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
     finally{setBusy(false)}
   }
   return <>
-    <section><h2>What needs time?</h2><form onSubmit={intake}>
+    <section><h2>Plan your schedule</h2><form onSubmit={intake}>
       <label>Schedule items, one per line
-        <textarea required maxLength={6000} rows={5} value={input} onChange={event=>setInput(event.target.value)} placeholder={'Revise algorithms\nFinish assignment\nPractice choir'}/>
+        <textarea required maxLength={6000} rows={3} value={input} onChange={event=>setInput(event.target.value)} placeholder={'Finish assignment - 90 min\nRevise algorithms\nPractice choir'}/>
       </label>
       <button className="primary" disabled={busy}>Set priorities</button>
     </form></section>
-    {!!items.length&&<section><h2>What matters most?</h2><form onSubmit={propose} onChange={()=>setPreview(null)}>
+    {!!items.length&&<section><h2>What matters most?</h2>
+      <label>Top priority<select aria-label="Top priority" disabled={busy} value={top} onChange={event=>{
+        const choice=event.target.value
+        setTop(choice)
+        if(!choice){setPreview(null);return}
+        const ranked=items.map((item,index)=>({...item,priority:index===Number(choice)?1:2}))
+        setItems(ranked);generate(ranked)
+      }}>
+        <option value="">Choose one item</option>
+        <option value="equal">All are equally important</option>
+        {items.map((item,index)=><option key={index} value={index}>{item.title}</option>)}
+      </select></label>
+      <p className="muted">I’ll suggest times for the next seven days. Items are 30 minutes unless you include a duration or change it below.</p>
+      {top&&<details><summary>Adjust durations, deadlines, or planning dates</summary><form onSubmit={propose} onChange={()=>setPreview(null)}>
       {items.map((item,index)=><fieldset key={index} className="task">
         <legend>{item.title}</legend>
         <div className="actions">
@@ -75,7 +95,7 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
       <label>Days to plan<input name="days" type="number" required min="1" max="30" defaultValue="7"/></label>
       <button className="primary" disabled={busy}>Suggest time blocks</button></div>
       <p className="muted">Uses your wake-up and bedtime, calendar commitments, and transition buffer. An existing event with no end time reserves one hour.</p>
-    </form></section>}
+    </form></details>}</section>}
     {preview&&<section><h2>Review your plan</h2>
       {preview.map(block=><p key={block.id}><strong>{block.title}</strong> · {block.day} · {block.start}–{block.end}</p>)}
       {!!unscheduled.length&&<><h3>Couldn’t fit</h3><ul>{unscheduled.map((item,index)=><li key={index}>{item.title} · {item.duration} min</li>)}</ul></>}
