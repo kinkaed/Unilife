@@ -1,19 +1,13 @@
 import {useState} from 'react'
 import type {FormEvent} from 'react'
-import {categories,uid} from './model'
+import {categories,minutes,uid} from './model'
 import type {Event} from './model'
-import {planSchedule} from './schedule'
+import {estimateScheduleItem,planSchedule} from './schedule'
 import type {ScheduleItem} from './schedule'
 
 type Props = {
   events:Event[]; today:string; clock:string; wake:string; sleep:string; buffer:number
   add:(events:Event[])=>Promise<void>
-}
-function initial(line:string):ScheduleItem {
-  const match=/^(.+?)\s*[-–(]\s*(\d{1,3})\s*min(?:utes?)?\)?$/i.exec(line)
-  const duration=Number(match?.[2])
-  const hasDuration=duration>=5&&duration<=720
-  return {title:hasDuration?match![1].trim():line,duration:hasDuration?duration:30,priority:2,due:'',category:'Study'}
 }
 export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props){
   const [input,setInput]=useState('')
@@ -31,7 +25,7 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
     event.preventDefault()
     const titles=input.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
     if(!titles.length||titles.length>40){setMessage('Enter 1 to 40 items, one per line.');return}
-    setItems(titles.map(initial));setTop('');setPreview(null);setMessage('')
+    setItems(titles.map(estimateScheduleItem));setTop('');setPreview(null);setMessage('')
   }
   function propose(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
@@ -75,7 +69,7 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
         <option value="equal">All are equally important</option>
         {items.map((item,index)=><option key={index} value={index}>{item.title}</option>)}
       </select></label>
-      <p className="muted">I’ll suggest times for the next seven days. Items are 30 minutes unless you include a duration or change it below.</p>
+      <p className="muted">I’ll suggest times for the next seven days. Durations are estimated from your list. Include a time or adjust the estimate below.</p>
       {top&&<details><summary>Adjust durations, deadlines, or planning dates</summary><form onSubmit={propose} onChange={()=>setPreview(null)}>
       {items.map((item,index)=><fieldset key={index} className="task">
         <legend>{item.title}</legend>
@@ -97,7 +91,7 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
       <p className="muted">Uses your wake-up and bedtime, calendar commitments, and transition buffer. An existing event with no end time reserves one hour.</p>
     </form></details>}</section>}
     {preview&&<section><h2>Review your plan</h2>
-      {preview.map(block=><p key={block.id}><strong>{block.title}</strong> · {block.day} · {block.start}–{block.end}</p>)}
+      {preview.map(block=><p key={block.id}><strong>{block.title}</strong> · {block.day} · {block.start}–{block.end} · {minutes(block.end)-minutes(block.start)} min</p>)}
       {!!unscheduled.length&&<><h3>Couldn’t fit</h3><ul>{unscheduled.map((item,index)=><li key={index}>{item.title} · {item.duration} min</li>)}</ul></>}
       {!!preview.length&&<button className="primary" disabled={busy} onClick={()=>void approve()}>Add plan to Calendar</button>}
     </section>}
