@@ -1,4 +1,4 @@
-const cacheName = 'unilife-shell-v1'
+const cacheName = 'unilife-shell-v2'
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName)
   const shell = await fetch('/', {cache:'reload'})

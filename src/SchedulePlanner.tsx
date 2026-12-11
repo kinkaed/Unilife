@@ -57,7 +57,7 @@ export function SchedulePlanner({events,today,clock,wake,sleep,buffer,add}:Props
     finally{setBusy(false)}
   }
   return <>
-    <section><h2>Plan your schedule</h2><form onSubmit={intake}>
+    <section className="planner-intake"><h2>Plan your schedule</h2><form onSubmit={intake}>
       <label>Schedule items, one per line
         <textarea required maxLength={6000} rows={3} value={input} onChange={event=>setInput(event.target.value)} placeholder={'Finish assignment - 90 min\nRevise algorithms\nPractice choir'}/>
       </label>
