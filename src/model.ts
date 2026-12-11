@@ -1,4 +1,4 @@
-export type Event = {id:string; title:string; day:string; start:string; end:string; category:string; status:string; repeat:boolean; fixed:boolean; notes:string}
+export type Event = {id:string; title:string; day:string; start:string; end:string; category:string; status:string; repeat:boolean; repeatUntil?:string; fixed:boolean; notes:string}
 export type Task = {id:string; title:string; notes:string; course:string; next:string; due:string; priority:string; status:string; estimate:number; steps:string; assignment:boolean}
 export type Log = {id:string; title:string; kind:string; day:string; seconds:number}
 export type Topic = {id:string; course:string; title:string; technique:string; done:boolean; weak:boolean}
@@ -34,7 +34,7 @@ export function seed():Event[] {
     entry(7,'13:00','15:00','Basketball','Basketball','Proposed'),
   ]
 }
-export const onDay = (events:Event[], day:string) => events.filter(e=>e.day===day || (e.repeat && e.day<=day && weekday(e.day)===weekday(day))).sort((a,b)=>a.start.localeCompare(b.start))
+export const onDay = (events:Event[], day:string) => events.filter(e=>e.day===day || (e.repeat && e.day<=day && (!e.repeatUntil || day<=e.repeatUntil) && weekday(e.day)===weekday(day))).sort((a,b)=>a.start.localeCompare(b.start))
 export const overlaps = (a:Event,b:Event) => a.start < (b.end || b.start+'~') && b.start < (a.end || a.start+'~')
 export const activeTasks = (tasks:Task[]) => tasks.filter(t=>!['Completed','Skipped'].includes(t.status)).sort((a,b)=>['Critical','High','Medium','Low'].indexOf(a.priority)-['Critical','High','Medium','Low'].indexOf(b.priority) || (a.due||'9999').localeCompare(b.due||'9999'))
 export const timerLeft = (end:number, now:number) => Math.max(0,Math.ceil((end-now)/1000))
